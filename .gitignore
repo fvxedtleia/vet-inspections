@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Данные (создаются при запуске)
+data/
+
+# Системное и IDE
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

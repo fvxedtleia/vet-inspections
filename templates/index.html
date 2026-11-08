@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Главная — ВетЖурнал{% endblock %}
+
+{% block content %}
+<h1>Планирование ветеринарных осмотров</h1>
+<p class="sub">Что происходит в хозяйстве сегодня: ближайшие осмотры, просроченные визиты и выполненная работа.</p>
+
+<div class="grid grid-4" style="margin-bottom: 20px;">
+  <div class="card tight stat">
+    <span class="label">Животных в хозяйстве</span>
+    <span class="value">{{ animals_count }}</span>
+  </div>
+  <div class="card tight stat">
+    <span class="label">Осмотров сегодня</span>
+    <span class="value">{{ data.today }}</span>
+  </div>
+  <div class="card tight stat">
+    <span class="label">Просрочено</span>
+    <span class="value {{ 'red' if data.overdue_count else 'green' }}">{{ data.overdue_count }}</span>
+  </div>
+  <div class="card tight stat">
+    <span class="label">Проведено за месяц</span>
+    <span class="value">{{ data.done_month }}</span>
+  </div>
+</div>
+
+{% if overdue_items %}
+  <div class="section-head" style="margin-top: 8px;">
+    <h2>Просроченные осмотры</h2>
+    <a href="{{ url_for('inspections_page', status='overdue') }}">Все просроченные →</a>
+  </div>
+  <div class="card" style="padding: 0; overflow: hidden; border-color: #f6c9c9;">
+    <table>
+      <thead>
+        <tr><th>Животное</th><th>Вид осмотра</th><th>Плановая дата</th><th>Ветврач</th><th>Статус</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for item in overdue_items %}
+          {% set r = item.row %}
+          <tr>
+            <td><strong>{{ r.tag_number }}</strong>{% if r.nickname %} · {{ r.nickname }}{% endif %}</td>
+            <td>{{ r.kind }}</td>
+            <td class="mono">{{ r.planned_at }}</td>
+            <td>{{ r.vet_name or '—' }}</td>
+            <td><span class="badge badge-overdue">Просрочен</span></td>
+            <td><a class="btn btn-sm" href="{{ url_for('inspection_page', inspection_id=r.id) }}">Открыть</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="flash success" style="margin-top: 8px;">Просроченных осмотров нет — все планы выполняются в срок.</div>
+{% endif %}
+
+<div class="section-head">
+  <h2>Ближайшие осмотры</h2>
+  <a href="{{ url_for('inspections_page', status='planned') }}">Все запланированные →</a>
+</div>
+
+{% if data.upcoming %}
+  <div class="card table-card">
+    <table>
+      <thead>
+        <tr><th>Дата и время</th><th>Животное</th><th>Вид осмотра</th><th>Ветврач</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for r in data.upcoming %}
+          <tr>
+            <td class="mono">{{ r.planned_at }}</td>
+            <td><strong>{{ r.tag_number }}</strong>{% if r.nickname %} · {{ r.nickname }}{% endif %}</td>
+            <td>{{ r.kind }}</td>
+            <td>{{ r.vet_name or '—' }}</td>
+            <td><a class="btn btn-sm" href="{{ url_for('inspection_page', inspection_id=r.id) }}">Открыть</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty">Запланированных осмотров нет. Откройте <a href="{{ url_for('animals_page') }}">карточку животного</a> и запланируйте осмотр.</div>
+{% endif %}
+{% endblock %}

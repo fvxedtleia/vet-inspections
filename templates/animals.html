@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Животные — ВетЖурнал{% endblock %}
+
+{% block content %}
+<h1>Животные хозяйства</h1>
+<p class="sub">Карточки животных: кто содержится, когда последний раз осматривали и что запланировано.</p>
+
+<div class="card" style="margin-bottom: 18px;">
+  <form method="get" action="{{ url_for('animals_page') }}">
+    <div class="row">
+      <div class="field">
+        <label for="q">Поиск</label>
+        <input type="text" id="q" name="q" value="{{ q }}" placeholder="Бирка, кличка, порода или секция">
+      </div>
+      <div class="field narrow">
+        <label for="status">Статус</label>
+        <select id="status" name="status">
+          <option value="">Все</option>
+          <option value="active" {{ 'selected' if status == 'active' else '' }}>В хозяйстве</option>
+          <option value="archived" {{ 'selected' if status == 'archived' else '' }}>Выбыло</option>
+        </select>
+      </div>
+      <div class="field" style="flex: 0 0 auto;">
+        <button class="btn btn-primary" type="submit">Найти</button>
+      </div>
+      <div class="field" style="flex: 0 0 auto;">
+        <a class="btn" href="{{ url_for('animals_page') }}">Сбросить</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if rows %}
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <table>
+      <thead>
+        <tr>
+          <th>Бирка</th>
+          <th>Кличка</th>
+          <th>Вид</th>
+          <th class="hide-sm">Порода</th>
+          <th>Возраст</th>
+          <th class="hide-sm">Секция</th>
+          <th>Последний осмотр</th>
+          <th>Следующий план</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in rows %}
+          <tr data-href="{{ url_for('animal_page', animal_id=a.id) }}">
+            <td>
+              <a href="{{ url_for('animal_page', animal_id=a.id) }}"><strong>{{ a.tag_number }}</strong></a>
+              {% if a.status == 'archived' %}<span class="badge badge-cancelled" style="margin-left:6px;">Выбыло</span>{% endif %}
+            </td>
+            <td>{{ a.nickname or '—' }}</td>
+            <td>{{ a.species }}</td>
+            <td class="hide-sm">{{ a.breed or '—' }}</td>
+            <td>{{ animal_age(a.birth_date) }}</td>
+            <td class="hide-sm">{{ a.location or '—' }}</td>
+            <td class="mono">{{ a.last_done[:10] if a.last_done else '—' }}</td>
+            <td class="mono">
+              {% if a.has_overdue %}<span class="badge badge-overdue">Просрочен</span>{% endif %}
+              {% if a.next_planned %}{{ a.next_planned[:16] }}{% elif not a.has_overdue %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty">
+    Животные не найдены.
+    {% if current_user.role != 'admin' %}Попросите администратора добавить животных.{% endif %}
+  </div>
+{% endif %}
+
+{% if current_user.role == 'admin' %}
+  <div class="section-head"><h2>Добавить животное</h2></div>
+  <div class="card">
+    <form method="post" action="{{ url_for('animal_new') }}">
+      <div class="row">
+        <div class="field narrow">
+          <label for="tag_number">Бирка *</label>
+          <input type="text" id="tag_number" name="tag_number" placeholder="0042" required>
+        </div>
+        <div class="field narrow">
+          <label for="species">Вид *</label>
+          <select id="species" name="species">
+            {% for s in SPECIES %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="breed">Порода</label>
+          <input type="text" id="breed" name="breed" placeholder="Голштинская">
+        </div>
+        <div class="field">
+          <label for="nickname">Кличка</label>
+          <input type="text" id="nickname" name="nickname" placeholder="Зорька">
+        </div>
+      </div>
+      <div class="row" style="margin-top: 14px;">
+        <div class="field narrow">
+          <label for="sex">Пол</label>
+          <select id="sex" name="sex">
+            <option value="female">Самка</option>
+            <option value="male">Самец</option>
+          </select>
+        </div>
+        <div class="field narrow">
+          <label for="birth_date">Дата рождения</label>
+          <input type="date" id="birth_date" name="birth_date" max="{{ now.strftime('%Y-%m-%d') }}">
+        </div>
+        <div class="field">
+          <label for="location">Секция / коровник</label>
+          <input type="text" id="location" name="location" placeholder="Коровник №1">
+        </div>
+        <div class="field">
+          <label for="notes">Примечание</label>
+          <input type="text" id="notes" name="notes" placeholder="Необязательно">
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top: 14px;">Добавить</button>
+    </form>
+  </div>
+{% endif %}
+
+<script>
+  // Строка таблицы открывает карточку животного, но ссылки и кнопки внутри работают как обычно.
+  document.querySelectorAll('tr[data-href]').forEach(function (row) {
+    row.addEventListener('click', function (event) {
+      if (event.target.closest('a, button, form')) return;
+      window.location.href = row.dataset.href;
+    });
+  });
+</script>
+{% endblock %}

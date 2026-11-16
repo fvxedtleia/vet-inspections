@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Осмотры — ВетЖурнал{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top: 0;">
+  <div>
+    <h1 style="margin-bottom:4px;">Осмотры</h1>
+    <p class="sub" style="margin:0;">План и факт: кто, кого, когда и с каким результатом осматривал.</p>
+  </div>
+  <a class="btn" href="{{ url_for('animals_page') }}">Выбрать животное</a>
+</div>
+
+{% if status == 'overdue' %}
+  <div class="flash no-print" style="background:#fdeaea; color:#a12727; border-color:#f6c9c9;">
+    Просроченные осмотры: <strong>{{ items | length }}</strong>.
+    Откройте осмотр и нажмите «Провести», чтобы заполнить заключение и закрыть план.
+  </div>
+{% endif %}
+
+{% if date_from or date_to %}
+  <p class="sub no-print" style="margin-top:-6px;">
+    Период: {{ date_from or 'начало' }} — {{ date_to or 'сегодня' }}.
+    <a href="{{ url_for('report_page', date_from=date_from or None, date_to=date_to or None) }}">← Вернуться в отчёт</a>
+  </p>
+{% endif %}
+
+<div class="card no-print" style="margin-bottom: 18px;">
+  <form method="get" action="{{ url_for('inspections_page') }}">
+    <div class="row">
+      <div class="field">
+        <label for="status">Статус</label>
+        <select id="status" name="status">
+          <option value="">Все</option>
+          <option value="planned" {{ 'selected' if status == 'planned' else '' }}>Запланирован</option>
+          <option value="overdue" {{ 'selected' if status == 'overdue' else '' }}>Просрочен</option>
+          <option value="done" {{ 'selected' if status == 'done' else '' }}>Проведён</option>
+          <option value="cancelled" {{ 'selected' if status == 'cancelled' else '' }}>Отменён</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="kind">Вид осмотра</label>
+        <select id="kind" name="kind">
+          <option value="">Все</option>
+          {% for k in KINDS %}
+            <option value="{{ k }}" {{ 'selected' if kind == k else '' }}>{{ k }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="animal_id">Животное</label>
+        <select id="animal_id" name="animal_id">
+          <option value="">Все</option>
+          {% for a in animals %}
+            <option value="{{ a.id }}" {{ 'selected' if animal_id == a.id else '' }}>{{ a.tag_number }}{% if a.nickname %} · {{ a.nickname }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field narrow">
+        <label for="date_from">С даты</label>
+        <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+      </div>
+      <div class="field narrow">
+        <label for="date_to">По дату</label>
+        <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+      </div>
+      <div class="field" style="flex: 0 0 auto;">
+        <button class="btn btn-primary" type="submit">Применить</button>
+      </div>
+      <div class="field" style="flex: 0 0 auto;">
+        <a class="btn" href="{{ url_for('inspections_page') }}">Сбросить</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if items %}
+  <div class="card table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>План</th>
+          <th>Животное</th>
+          <th>Вид осмотра</th>
+          <th>Ветврач</th>
+          <th>Статус</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          {% set r = item.row %}
+          <tr>
+            <td class="mono">{{ r.planned_at }}</td>
+            <td>
+              <a href="{{ url_for('animal_page', animal_id=r.animal_id) }}">
+                <strong>{{ r.tag_number }}</strong>{% if r.nickname %} · {{ r.nickname }}{% endif %}
+              </a>
+            </td>
+            <td>{{ r.kind }}</td>
+            <td>{{ r.vet_name or '—' }}</td>
+            <td>
+              {% if item.overdue %}
+                <span class="badge badge-overdue">Просрочен</span>
+              {% elif r.status == 'done' %}
+                <span class="badge badge-done">Проведён</span>
+              {% elif r.status == 'cancelled' %}
+                <span class="badge badge-cancelled">Отменён</span>
+              {% else %}
+                <span class="badge badge-busy">Запланирован</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <a class="btn btn-sm {{ 'btn-primary' if item.can_complete else '' }}"
+                   href="{{ url_for('inspection_page', inspection_id=r.id) }}">
+                  {{ 'Провести' if item.can_complete else 'Открыть' }}
+                </a>
+                {% if item.can_cancel %}
+                  <form method="post" action="{{ url_for('inspection_cancel', inspection_id=r.id) }}">
+                    <button class="btn btn-sm btn-danger" type="submit">Отменить</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty">Осмотров с такими фильтрами нет. <a href="{{ url_for('animals_page') }}">Выберите животное</a> и запланируйте осмотр.</div>
+{% endif %}
+{% endblock %}

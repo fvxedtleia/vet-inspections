@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Отчёт — ВетЖурнал{% endblock %}
+
+{% block content %}
+<div class="section-head no-print" style="margin-top: 0;">
+  <div>
+    <h1 style="margin-bottom:4px;">Отчёт о ветосмотрах</h1>
+    <p class="sub" style="margin:0;">Период: {{ date_from }} — {{ date_to }}</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;" class="no-print">
+    <button class="btn" type="button" onclick="window.print()">Печать</button>
+    <a class="btn btn-accent" href="{{ url_for('report_csv', date_from=date_from, date_to=date_to) }}">Скачать CSV</a>
+  </div>
+</div>
+
+<div class="print-only" style="margin-bottom: 14px; border-bottom: 2px solid #1f3864; padding-bottom: 8px;">
+  <div style="font-size:20px; font-weight:800; color:#1f3864;">Отчёт о ветеринарных осмотрах</div>
+  <div style="font-size:13px; color:#333; margin-top:2px;">
+    Период: {{ date_from }} — {{ date_to }} · сформирован {{ now.strftime('%d.%m.%Y %H:%M') }}
+  </div>
+</div>
+
+<div class="card no-print" style="margin-bottom: 18px;">
+  <form method="get" action="{{ url_for('report_page') }}">
+    <div class="row">
+      <div class="field">
+        <label for="date_from">С даты</label>
+        <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+      </div>
+      <div class="field">
+        <label for="date_to">По дату</label>
+        <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+      </div>
+      <div class="field" style="flex: 0 0 auto;">
+        <button class="btn btn-primary" type="submit">Построить</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="grid grid-4" style="margin-bottom: 10px;">
+  <a class="card tight stat stat-link" title="Открыть все осмотры за период"
+     href="{{ url_for('inspections_page', date_from=date_from, date_to=date_to) }}">
+    <span class="label">Всего по плану</span>
+    <span class="value">{{ data.total }}</span>
+  </a>
+  <a class="card tight stat stat-link" title="Открыть проведённые осмотры за период"
+     href="{{ url_for('inspections_page', status='done', date_from=date_from, date_to=date_to) }}">
+    <span class="label">Проведено</span>
+    <span class="value green">{{ data.done }}</span>
+  </a>
+  <a class="card tight stat stat-link" title="Открыть просроченные осмотры и провести их"
+     href="{{ url_for('inspections_page', status='overdue', date_from=date_from, date_to=date_to) }}">
+    <span class="label">Просрочено</span>
+    <span class="value {{ 'red' if data.overdue else 'green' }}">{{ data.overdue }}</span>
+  </a>
+  <div class="card tight stat">
+    <span class="label">Выполнение плана</span>
+    <span class="value">{{ data.completion }}%</span>
+  </div>
+</div>
+
+<p class="sub no-print" style="margin:0 0 14px;">
+  Нажмите на карточку «Просрочено», чтобы открыть список и провести осмотры.
+</p>
+
+<p class="sub" style="margin-top:-4px;">
+  Запланировано на будущее: <strong>{{ data.planned }}</strong> ·
+  отменено: <strong>{{ data.cancelled }}</strong> ·
+  выполнение = проведено / (проведено + запланировано + просрочено).
+</p>
+
+<div class="card" style="margin-bottom: 18px;">
+  <h2>Осмотры по дням</h2>
+  {% if data.days %}
+    <div class="chart">
+      {% for row in data.days %}
+        <div class="bar-wrap" title="{{ row.day }}: всего {{ row.total }}, проведено {{ row.done }}">
+          <div class="bar-value">{{ row.total }}</div>
+          <div class="bar" style="height: {{ (row.total / max_day * 100) | round(0) if max_day else 0 }}%;"></div>
+          <div class="bar-label">{{ row.day[8:10] }}.{{ row.day[5:7] }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">За период осмотров нет.</div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>По видам осмотров</h2>
+    {% if data.kinds %}
+      <table>
+        <thead>
+          <tr><th>Вид осмотра</th><th class="num">Всего</th><th class="num">Проведено</th></tr>
+        </thead>
+        <tbody>
+          {% for row in data.kinds %}
+            <tr>
+              <td>{{ row.kind }}</td>
+              <td class="num">{{ row.total }}</td>
+              <td class="num">{{ row.done }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">Нет данных.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>По ветеринарным врачам</h2>
+    {% if data.vets %}
+      <table>
+        <thead>
+          <tr><th>Ветврач</th><th class="num">Всего</th><th class="num">Проведено</th></tr>
+        </thead>
+        <tbody>
+          {% for row in data.vets %}
+            <tr>
+              <td>{{ row.vet }}</td>
+              <td class="num">{{ row.total }}</td>
+              <td class="num">{{ row.done }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">Нет данных.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

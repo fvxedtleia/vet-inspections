@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Журнал действий — ВетЖурнал{% endblock %}
+
+{% block content %}
+<h1>Журнал действий</h1>
+<p class="sub">Кто и что делал в системе: вход, планирование и проведение осмотров, отмены, изменения карточек животных.</p>
+
+{% if rows %}
+  <div class="card table-card">
+    <table>
+      <thead>
+        <tr><th>Когда</th><th>Пользователь</th><th>Действие</th><th>Объект</th><th>Подробности</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="mono">{{ row.created_at }}</td>
+            <td>{{ row.full_name or row.username or '—' }}</td>
+            <td>{{ ACTION_LABELS.get(row.action, row.action) }}</td>
+            <td>{{ ('животное №' if row.entity == 'animal' else 'осмотр №') ~ row.entity_id if row.entity in ('animal', 'inspection') else '—' }}</td>
+            <td>{{ row.details or '—' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty">Журнал пока пуст.</div>
+{% endif %}
+{% endblock %}

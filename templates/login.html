@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Вход — ВетЖурнал{% endblock %}
+
+{% block content %}
+<div class="card login-card">
+  <h1>ВетЖурнал</h1>
+  <p class="sub">Учёт и планирование ветеринарных осмотров в хозяйстве</p>
+
+  <form method="post" action="{{ url_for('login', next=request.args.get('next', '')) }}">
+    <div class="field">
+      <label for="username">Логин</label>
+      <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Пароль</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn btn-primary" type="submit" style="width:100%; justify-content:center;">Войти</button>
+  </form>
+
+  <div class="divider"></div>
+  <p class="hint" style="margin:0;">
+    Демо-доступы:<br>
+    ветврач — <code>vet</code> / <code>vet123</code><br>
+    администратор — <code>admin</code> / <code>admin123</code>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Осмотр №{{ inspection.id }} — ВетЖурнал{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top: 0;">
+  <div>
+    <h1 style="margin-bottom:4px;">Осмотр №{{ inspection.id }}</h1>
+    <p class="sub" style="margin:0;">
+      {{ inspection.kind }} ·
+      <a href="{{ url_for('animal_page', animal_id=inspection.animal_id) }}">бирка {{ inspection.tag_number }}{% if inspection.nickname %} · {{ inspection.nickname }}{% endif %}</a>
+    </p>
+  </div>
+  <a class="btn" href="{{ url_for('inspections_page') }}">← К осмотрам</a>
+</div>
+
+<div class="grid grid-side">
+  <div class="card">
+    {% if inspection.status == 'done' %}
+      <h2>Результаты осмотра</h2>
+      <dl class="kv" style="margin-bottom: 16px;">
+        <dt>Проведён</dt><dd>{{ inspection.done_at }}</dd>
+        <dt>Ветврач</dt><dd>{{ inspection.vet_name or '—' }}</dd>
+        <dt>Заключение</dt><dd>{{ inspection.result }}</dd>
+        <dt>Назначения</dt><dd>{{ inspection.prescription or '—' }}</dd>
+      </dl>
+      <div class="badge badge-done">Проведён</div>
+
+    {% elif inspection.status == 'cancelled' %}
+      <h2>Осмотр отменён</h2>
+      <p class="hint" style="margin-top:0;">Запись отменена и в отчёте учитывается отдельной строкой.</p>
+      <span class="badge badge-cancelled">Отменён</span>
+
+    {% elif can_complete %}
+      <h2>Отметить осмотр проведённым</h2>
+      <form method="post" action="{{ url_for('inspection_complete', inspection_id=inspection.id) }}">
+        <div class="field">
+          <label for="result">Заключение *</label>
+          <textarea id="result" name="result" placeholder="Например: клинически здорова, температура 38,5 °C, аппетит в норме" required></textarea>
+        </div>
+        <div class="field">
+          <label for="prescription">Назначения / лечение</label>
+          <textarea id="prescription" name="prescription" placeholder="Например: витамины 10 дней, повторный осмотр через месяц"></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Отметить проведённым</button>
+      </form>
+
+    {% else %}
+      <h2>Осмотр запланирован</h2>
+      <p class="hint" style="margin-top:0;">
+        Отметить осмотр может назначенный ветврач ({{ inspection.vet_name or 'не назначен' }})
+        или администратор хозяйства.
+      </p>
+      {% if overdue %}<span class="badge badge-overdue">Просрочен</span>{% else %}<span class="badge badge-busy">Запланирован</span>{% endif %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Параметры</h2>
+    <dl class="kv">
+      <dt>Животное</dt>
+      <dd><a href="{{ url_for('animal_page', animal_id=inspection.animal_id) }}">{{ inspection.tag_number }} · {{ inspection.nickname or inspection.species }}</a></dd>
+      <dt>Вид осмотра</dt><dd>{{ inspection.kind }}</dd>
+      <dt>Плановая дата</dt>
+      <dd>
+        {{ inspection.planned_at }}
+        {% if overdue %}<span class="badge badge-overdue" style="margin-left:6px;">Просрочен</span>{% endif %}
+      </dd>
+      <dt>Ветврач</dt><dd>{{ inspection.vet_name or '—' }}</dd>
+      <dt>Комментарий</dt><dd>{{ inspection.comment or '—' }}</dd>
+      <dt>Создан</dt><dd>{{ inspection.created_at }}</dd>
+    </dl>
+
+    {% if can_cancel %}
+      <div class="divider"></div>
+      <form method="post" action="{{ url_for('inspection_cancel', inspection_id=inspection.id) }}">
+        <button class="btn btn-sm btn-danger" type="submit">Отменить осмотр</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Животное {{ animal.tag_number }} — ВетЖурнал{% endblock %}
+
+{% block content %}
+<div class="section-head" style="margin-top: 0;">
+  <div>
+    <h1 style="margin-bottom:4px;">
+      Бирка {{ animal.tag_number }}{% if animal.nickname %} · {{ animal.nickname }}{% endif %}
+    </h1>
+    <p class="sub" style="margin:0;">
+      {{ animal.species }}{% if animal.breed %} · {{ animal.breed }}{% endif %}
+      {% if animal.location %} · {{ animal.location }}{% endif %}
+    </p>
+  </div>
+  <a class="btn" href="{{ url_for('animals_page') }}">← К списку</a>
+</div>
+
+<div class="grid grid-side">
+  <div class="card">
+    <h2>Карточка животного</h2>
+    <dl class="kv">
+      <dt>Статус</dt>
+      <dd>
+        {% if animal.status == 'active' %}
+          <span class="badge badge-free">В хозяйстве</span>
+        {% else %}
+          <span class="badge badge-cancelled">Выбыло</span>
+        {% endif %}
+      </dd>
+      <dt>Вид</dt><dd>{{ animal.species }}</dd>
+      <dt>Порода</dt><dd>{{ animal.breed or '—' }}</dd>
+      <dt>Пол</dt><dd>{{ SEX_LABELS[animal.sex] }}</dd>
+      <dt>Возраст</dt><dd>{{ animal_age(animal.birth_date) }}{% if animal.birth_date %} (род. {{ animal.birth_date }}){% endif %}</dd>
+      <dt>Секция</dt><dd>{{ animal.location or '—' }}</dd>
+      <dt>Примечание</dt><dd>{{ animal.notes or '—' }}</dd>
+    </dl>
+
+    {% if current_user.role == 'admin' %}
+      <div class="divider"></div>
+      {% if animal.status == 'active' %}
+        <form method="post" action="{{ url_for('animal_status', animal_id=animal.id) }}">
+          <input type="hidden" name="status" value="archived">
+          <button class="btn btn-sm btn-danger" type="submit">Отметить выбытие</button>
+        </form>
+        <p class="hint">Выбытие возможно, только если у животного нет запланированных осмотров.</p>
+      {% else %}
+        <form method="post" action="{{ url_for('animal_status', animal_id=animal.id) }}">
+          <input type="hidden" name="status" value="active">
+          <button class="btn btn-sm" type="submit">Вернуть в хозяйство</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Запланировать осмотр</h2>
+    {% if animal.status == 'active' %}
+      <form method="post" action="{{ url_for('plan_inspection', animal_id=animal.id) }}">
+        <div class="field">
+          <label for="kind">Вид осмотра</label>
+          <select id="kind" name="kind">
+            {% for k in KINDS %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="date">Дата</label>
+            <input type="date" id="date" name="date" value="{{ default_date }}" min="{{ today }}" required>
+          </div>
+          <div class="field narrow">
+            <label for="time">Время</label>
+            <input type="time" id="time" name="time" value="{{ default_time }}" required>
+          </div>
+        </div>
+        <div class="field" style="margin-top: 14px;">
+          <label for="comment">Комментарий</label>
+          <input type="text" id="comment" name="comment" placeholder="Например: плановая вакцинация перед отелом">
+        </div>
+        <button class="btn btn-primary" type="submit">Запланировать</button>
+        <p class="hint">На одно животное — один запланированный осмотр в день.</p>
+      </form>
+    {% else %}
+      <div class="empty">Животное выбыло из хозяйства — новые осмотры не планируются.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section-head"><h2>История осмотров</h2></div>
+
+{% if history %}
+  <div class="card table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>План</th>
+          <th>Животное</th>
+          <th>Вид осмотра</th>
+          <th>Ветврач</th>
+          <th>Статус</th>
+          <th>Заключение</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+          {% set r = item.row %}
+          <tr>
+            <td class="mono">{{ r.planned_at }}</td>
+            <td>
+              <a href="{{ url_for('animal_page', animal_id=animal.id) }}">
+                <strong>{{ animal.tag_number }}</strong>{% if animal.nickname %} · {{ animal.nickname }}{% endif %}
+              </a>
+            </td>
+            <td>{{ r.kind }}</td>
+            <td>{{ r.vet_name or '—' }}</td>
+            <td>
+              {% if item.overdue %}
+                <span class="badge badge-overdue">Просрочен</span>
+              {% elif r.status == 'done' %}
+                <span class="badge badge-done">Проведён</span>
+              {% elif r.status == 'cancelled' %}
+                <span class="badge badge-cancelled">Отменён</span>
+              {% else %}
+                <span class="badge badge-busy">Запланирован</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.status == 'done' %}
+                {{ r.result[:70] }}{% if r.result|length > 70 %}…{% endif %}
+              {% else %}
+                {{ r.comment or '—' }}
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <a class="btn btn-sm" href="{{ url_for('inspection_page', inspection_id=r.id) }}">
+                  {{ 'Провести' if item.can_complete else 'Открыть' }}
+                </a>
+                {% if item.can_cancel %}
+                  <form method="post" action="{{ url_for('inspection_cancel', inspection_id=r.id) }}">
+                    <button class="btn btn-sm btn-danger" type="submit">Отменить</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty">Осмотров ещё не было — запланируйте первый.</div>
+{% endif %}
+{% endblock %}

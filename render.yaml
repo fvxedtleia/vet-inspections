@@ -1,0 +1,19 @@
+# Blueprint для Render: https://render.com
+# Как развернуть: New + → Blueprint → выбрать репозиторий → Apply.
+# Бесплатный план: сайт засыпает после 15 минут простоя, диск непостоянный,
+# поэтому AUTO_SEED=1 заново наполняет базу демо-данными при старте.
+services:
+  - type: web
+    name: vet-inspections
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: AUTO_SEED
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true

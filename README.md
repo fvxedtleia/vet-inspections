@@ -89,7 +89,7 @@ vet-inspections/
 ├─ static/css/style.css
 ├─ scripts/seed_demo.py    # демо-данные хозяйства
 ├─ tests/                  # test_rules.py, test_app.py
-├─ docs/                   # ТЗ, инструкции
+├─ docs/                   # ТЗ, инструкции, шпаргалка
 └─ data/                   # база (создаётся при запуске, в git не попадает)
 ```
 
@@ -123,6 +123,7 @@ python app.py
 | [docs/ЗАПУСК.md](docs/ЗАПУСК.md) | пошаговый запуск и проверка |
 | [docs/GITHUB.md](docs/GITHUB.md) | как выложить проект в репозиторий |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | как показать сайт в интернете |
+| [docs/ШПАРГАЛКА.md](docs/ШПАРГАЛКА.md) | что говорить на защите, простыми словами |
 
 ---
 
